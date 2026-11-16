@@ -28,6 +28,7 @@ var mainCommandDetails = map[string][]string{
 	"time": {
 		"Ranges: --date, --week, --month, or --from/--to. Filters: --project, --scope, --missing.",
 		"Defaults: project from panda time config (falling back to the active project), scope global, and 1h per entry.",
+		"Interactive: add and edit open a guided wizard on a terminal when no options are supplied.",
 		"Output: --json emits versioned documents for list, summary, add, edit, remove, leave, holiday, and config.",
 	},
 }

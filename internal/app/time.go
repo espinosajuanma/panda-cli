@@ -274,6 +274,389 @@ func splitTimeOption(arg string) (string, string, bool) {
 	return arg, "", false
 }
 
+type timeInteractiveUI interface {
+	Prompt(message string) (string, error)
+	Select(prompt string, options []selectorOption, selected string) (string, error)
+}
+
+type terminalTimeUI struct {
+	in  io.Reader
+	out io.Writer
+}
+
+func (ui terminalTimeUI) Prompt(message string) (string, error) {
+	return prompt(ui.in, ui.out, message)
+}
+
+func (ui terminalTimeUI) Select(prompt string, options []selectorOption, selected string) (string, error) {
+	return selectSingleOption(ui.in, ui.out, prompt, options, selected)
+}
+
+func timeArgsHaveFlags(args []string) bool {
+	for _, arg := range args {
+		if strings.HasPrefix(arg, "-") {
+			return true
+		}
+	}
+	return false
+}
+
+func timeInteractive(in io.Reader, out io.Writer, args []string) bool {
+	return isInteractiveTerminal(in, out) && !timeArgsHaveFlags(args)
+}
+
+func timeScopeChoices() []selectorOption {
+	return []selectorOption{
+		{value: timeentry.ScopeGlobal.String(), label: timeScopeLabel(timeentry.ScopeGlobal)},
+		{value: timeentry.ScopeTask.String(), label: timeScopeLabel(timeentry.ScopeTask)},
+		{value: timeentry.ScopeSupportTicket.String(), label: timeScopeLabel(timeentry.ScopeSupportTicket)},
+	}
+}
+
+func timeScopeLabel(scope timeentry.Scope) string {
+	switch scope {
+	case timeentry.ScopeTask:
+		return "Task"
+	case timeentry.ScopeSupportTicket:
+		return "Support Ticket"
+	default:
+		return "Global"
+	}
+}
+
+func selectTimeScope(ui timeInteractiveUI, out io.Writer, selected string) (timeentry.Scope, error) {
+	current, err := timeentry.NormalizeScope(selected)
+	if err != nil {
+		return "", err
+	}
+	value, err := ui.Select(colorText(out, "1", "Scope"), timeScopeChoices(), current.String())
+	if err != nil {
+		return "", err
+	}
+	return timeentry.NormalizeScope(value)
+}
+
+func selectTimeProject(ctx context.Context, client *solutions.Client, selectedID, selectedName string, ui timeInteractiveUI, out io.Writer) (*config.Project, error) {
+	projects, err := client.ListProjects(ctx)
+	if err != nil {
+		return nil, err
+	}
+	options := make([]selectorOption, 0, len(projects)+1)
+	found := false
+	for _, project := range projects {
+		id := stringField(project, "id")
+		if id == "" {
+			continue
+		}
+		if id == selectedID {
+			found = true
+		}
+		options = append(options, selectorOption{value: id, label: preferredProjectName(project)})
+	}
+	if selectedID != "" && !found {
+		name := selectedName
+		if name == "" {
+			name = selectedID
+		}
+		options = append(options, selectorOption{value: selectedID, label: name})
+	}
+	if len(options) == 0 {
+		return nil, errors.New("no projects are available")
+	}
+	value, err := ui.Select(colorText(out, "1", "Project"), options, selectedID)
+	if err != nil {
+		return nil, err
+	}
+	for _, project := range projects {
+		if stringField(project, "id") == value {
+			return &config.Project{ID: value, Name: preferredProjectName(project)}, nil
+		}
+	}
+	name := selectedName
+	if name == "" {
+		name = value
+	}
+	return &config.Project{ID: value, Name: name}, nil
+}
+
+func selectTimeTargetChoice(ctx context.Context, client *solutions.Client, projectID string, scope timeentry.Scope, selected string, ui timeInteractiveUI, out io.Writer) (timeentry.IDName, error) {
+	if scope == timeentry.ScopeGlobal {
+		return timeentry.IDName{}, nil
+	}
+	var (
+		choices []map[string]any
+		err     error
+		label   string
+	)
+	if scope == timeentry.ScopeTask {
+		label = "Task"
+		choices, err = client.ListTaskChoices(ctx, projectID)
+	} else {
+		label = "Support ticket"
+		choices, err = client.ListSupportTickets(ctx, projectID)
+	}
+	if err != nil {
+		return timeentry.IDName{}, err
+	}
+	options := make([]selectorOption, 0, len(choices))
+	for _, choice := range choices {
+		id := stringField(choice, "id")
+		if id == "" {
+			continue
+		}
+		options = append(options, selectorOption{value: id, label: timeChoiceLabel(choice)})
+	}
+	if len(options) == 0 {
+		return timeentry.IDName{}, fmt.Errorf("no %ss are available in this project", strings.ToLower(label))
+	}
+	value, err := ui.Select(colorText(out, "1", label), options, selected)
+	if err != nil {
+		return timeentry.IDName{}, err
+	}
+	for _, choice := range choices {
+		if stringField(choice, "id") == value {
+			return timeentry.IDName{ID: value, Name: timeChoiceName(choice)}, nil
+		}
+	}
+	return timeentry.IDName{}, errors.New("selected task or ticket was not found")
+}
+
+func selectTimeEntry(ctx context.Context, cfg *config.Config, client *solutions.Client, ui timeInteractiveUI, out io.Writer) (timeentry.Entry, error) {
+	now := timeNow()
+	value, err := ui.Prompt(fmt.Sprintf("%s [today] (YYYY-MM-DD, today, yesterday, tomorrow): ", colorText(out, "1", "Date")))
+	if err != nil {
+		return timeentry.Entry{}, err
+	}
+	if strings.TrimSpace(value) == "" {
+		value = "today"
+	}
+	date, err := timeentry.ParseDate(value, now)
+	if err != nil {
+		return timeentry.Entry{}, err
+	}
+	user, err := currentTimeUser(ctx, cfg, client)
+	if err != nil {
+		return timeentry.Entry{}, err
+	}
+	entries, err := fetchTimeEntries(ctx, client, user.ID, timeentry.DayRange(date))
+	if err != nil {
+		return timeentry.Entry{}, err
+	}
+	sortTimeEntries(entries)
+	if len(entries) == 0 {
+		return timeentry.Entry{}, fmt.Errorf("there are no time entries on %s", timeentry.DateKey(date))
+	}
+	options := make([]selectorOption, 0, len(entries))
+	for index, entry := range entries {
+		label := fmt.Sprintf("#%d · %s · %s", index+1, timeentry.FormatDuration(entry.TimeSpent), tableCell(entry.Notes))
+		if entry.Project.Name != "" {
+			label += " · " + entry.Project.Name
+		}
+		if target := entry.Target(); target != "" {
+			label += " · " + target
+		}
+		options = append(options, selectorOption{value: entry.ID, label: label})
+	}
+	selected, err := ui.Select(colorText(out, "1", "Time entry"), options, "")
+	if err != nil {
+		return timeentry.Entry{}, err
+	}
+	for _, entry := range entries {
+		if entry.ID == selected {
+			return entry, nil
+		}
+	}
+	return timeentry.Entry{}, errors.New("selected time entry was not found")
+}
+
+func promptTimeAddOptions(ctx context.Context, cfg *config.Config, client *solutions.Client, options timeEntryOptions, ui timeInteractiveUI, out io.Writer) (timeEntryOptions, error) {
+	now := timeNow()
+	durationDefault := "1h"
+	if options.durationSet {
+		durationDefault = options.duration
+	}
+	duration, err := ui.Prompt(fmt.Sprintf("%s [%s] (e.g. 1h30m, 90m, 0 for a to-do): ", colorText(out, "1", "Time"), durationDefault))
+	if err != nil {
+		return options, err
+	}
+	if strings.TrimSpace(duration) == "" {
+		duration = durationDefault
+	}
+	if _, err := timeentry.ParseDuration(duration); err != nil {
+		return options, err
+	}
+	options.duration, options.durationSet = duration, true
+
+	dateValue := "today"
+	date, err := ui.Prompt(fmt.Sprintf("%s [%s] (YYYY-MM-DD, today, yesterday, tomorrow): ", colorText(out, "1", "Date"), dateValue))
+	if err != nil {
+		return options, err
+	}
+	if strings.TrimSpace(date) != "" {
+		dateValue = date
+	}
+	if _, err := timeentry.ParseDate(dateValue, now); err != nil {
+		return options, err
+	}
+	options.date, options.dateSet = dateValue, true
+
+	defaultProject, _ := timeDefaultProject(cfg)
+	projectID, projectName := "", ""
+	if defaultProject != nil {
+		projectID, projectName = defaultProject.ID, defaultProject.Name
+	}
+	project, err := selectTimeProject(ctx, client, projectID, projectName, ui, out)
+	if err != nil {
+		return options, err
+	}
+	options.project, options.projectSet = project.ID, true
+
+	scope, err := selectTimeScope(ui, out, cfg.TimeSettings().DefaultScope)
+	if err != nil {
+		return options, err
+	}
+	options.scope, options.scopeSet = scope.String(), true
+	if scope != timeentry.ScopeGlobal {
+		target, err := selectTimeTargetChoice(ctx, client, project.ID, scope, "", ui, out)
+		if err != nil {
+			return options, err
+		}
+		if scope == timeentry.ScopeTask {
+			options.task, options.taskSet = target.ID, true
+		} else {
+			options.ticket, options.ticketSet = target.ID, true
+		}
+	}
+
+	notes, err := ui.Prompt(fmt.Sprintf("%s: ", colorText(out, "1", "Notes")))
+	if err != nil {
+		return options, err
+	}
+	if strings.TrimSpace(notes) == "" {
+		return options, errors.New("notes cannot be empty")
+	}
+	options.notes, options.notesSet = notes, true
+
+	repeat, err := ui.Select(colorText(out, "1", "Repeat"), []selectorOption{
+		{value: "none", label: "None"},
+		{value: string(timeentry.FrequencyDaily), label: "Daily"},
+		{value: string(timeentry.FrequencyWeekly), label: "Weekly"},
+		{value: string(timeentry.FrequencyBiweekly), label: "Biweekly"},
+	}, "none")
+	if err != nil {
+		return options, err
+	}
+	if repeat != "" && repeat != "none" {
+		options.repeat, options.repeatSet = repeat, true
+		from, err := ui.Prompt(fmt.Sprintf("%s [%s] (YYYY-MM-DD, today, yesterday, tomorrow): ", colorText(out, "1", "From"), dateValue))
+		if err != nil {
+			return options, err
+		}
+		if strings.TrimSpace(from) == "" {
+			from = dateValue
+		}
+		if _, err := timeentry.ParseDate(from, now); err != nil {
+			return options, err
+		}
+		options.from, options.fromSet = from, true
+		to, err := ui.Prompt(fmt.Sprintf("%s (YYYY-MM-DD, today, yesterday, tomorrow): ", colorText(out, "1", "To")))
+		if err != nil {
+			return options, err
+		}
+		if strings.TrimSpace(to) == "" {
+			return options, errors.New("a schedule end date is required")
+		}
+		if _, err := timeentry.ParseDate(to, now); err != nil {
+			return options, err
+		}
+		options.to, options.toSet = to, true
+	}
+	return options, nil
+}
+
+func promptTimeEditOptions(ctx context.Context, cfg *config.Config, client *solutions.Client, entry timeentry.Entry, ui timeInteractiveUI, out io.Writer) (timeEntryOptions, error) {
+	now := timeNow()
+	var options timeEntryOptions
+
+	durationDefault := timeentry.FormatDuration(entry.TimeSpent)
+	duration, err := ui.Prompt(fmt.Sprintf("%s [%s] (e.g. 1h30m, 90m, 0 for a to-do): ", colorText(out, "1", "Time"), durationDefault))
+	if err != nil {
+		return options, err
+	}
+	if strings.TrimSpace(duration) == "" {
+		duration = durationDefault
+	}
+	if _, err := timeentry.ParseDuration(duration); err != nil {
+		return options, err
+	}
+	options.duration, options.durationSet = duration, true
+
+	dateDefault := timeentry.DateKey(entry.Date)
+	date, err := ui.Prompt(fmt.Sprintf("%s [%s] (YYYY-MM-DD, today, yesterday, tomorrow): ", colorText(out, "1", "Date"), dateDefault))
+	if err != nil {
+		return options, err
+	}
+	if strings.TrimSpace(date) == "" {
+		date = dateDefault
+	}
+	if _, err := timeentry.ParseDate(date, now); err != nil {
+		return options, err
+	}
+	options.date, options.dateSet = date, true
+
+	project, err := selectTimeProject(ctx, client, entry.Project.ID, entry.Project.Name, ui, out)
+	if err != nil {
+		return options, err
+	}
+	options.project, options.projectSet = project.ID, true
+	projectChanged := project.ID != entry.Project.ID
+
+	scope, err := selectTimeScope(ui, out, entry.Scope().String())
+	if err != nil {
+		return options, err
+	}
+	options.scope, options.scopeSet = scope.String(), true
+
+	selectedTarget := ""
+	if !projectChanged {
+		switch scope {
+		case timeentry.ScopeTask:
+			if entry.Task != nil {
+				selectedTarget = entry.Task.ID
+			}
+		case timeentry.ScopeSupportTicket:
+			if entry.Ticket != nil {
+				selectedTarget = entry.Ticket.ID
+			}
+		}
+	}
+	if scope != timeentry.ScopeGlobal {
+		target, err := selectTimeTargetChoice(ctx, client, project.ID, scope, selectedTarget, ui, out)
+		if err != nil {
+			return options, err
+		}
+		if scope == timeentry.ScopeTask {
+			options.task, options.taskSet = target.ID, true
+		} else {
+			options.ticket, options.ticketSet = target.ID, true
+		}
+	}
+
+	notesDefault := entry.Notes
+	notes, err := ui.Prompt(fmt.Sprintf("%s [%s]: ", colorText(out, "1", "Notes"), notesDefault))
+	if err != nil {
+		return options, err
+	}
+	if strings.TrimSpace(notes) == "" {
+		notes = notesDefault
+	}
+	if strings.TrimSpace(notes) == "" {
+		return options, errors.New("notes cannot be empty")
+	}
+	options.notes, options.notesSet = notes, true
+	return options, nil
+}
+
 func timeAdd(ctx context.Context, cfg *config.Config, client *solutions.Client, args []string, in io.Reader, out io.Writer) error {
 	if err := requireLogin(cfg); err != nil {
 		return err
@@ -290,6 +673,12 @@ func timeAdd(ctx context.Context, cfg *config.Config, client *solutions.Client, 
 			return errors.New("provide the duration either as a positional value or with --time, not both")
 		}
 		options.duration, options.durationSet = options.positionals[0], true
+	}
+	if timeInteractive(in, out, args) {
+		options, err = promptTimeAddOptions(ctx, cfg, client, options, terminalTimeUI{in: in, out: out}, out)
+		if err != nil {
+			return err
+		}
 	}
 	if options.taskSet && options.ticketSet {
 		return errors.New("--task and --ticket cannot be combined")
@@ -415,7 +804,20 @@ func timeAdd(ctx context.Context, cfg *config.Config, client *solutions.Client, 
 			failures = append(failures, timeCreationFailure{Date: timeentry.DateKey(entryDate), Error: err.Error()})
 			continue
 		}
-		entry, err := timeentry.FromMap(createdMap)
+		fallback := timeentry.Entry{
+			Project:   timeentry.IDName{ID: project.ID, Name: project.Name},
+			Person:    &timeentry.IDName{ID: user.ID, Name: user.Name},
+			Date:      entryDate,
+			TimeSpent: duration,
+			Notes:     options.notes,
+		}
+		if scope == timeentry.ScopeTask {
+			fallback.Task = &timeentry.IDName{ID: target.ID, Name: target.Name}
+		}
+		if scope == timeentry.ScopeSupportTicket {
+			fallback.Ticket = &timeentry.IDName{ID: target.ID, Name: target.Name}
+		}
+		entry, err := timeEntryFromResponse(createdMap, fallback)
 		if err != nil {
 			failures = append(failures, timeCreationFailure{Date: timeentry.DateKey(entryDate), Error: err.Error()})
 			continue
@@ -454,15 +856,73 @@ type timeCreationFailure struct {
 	Error string `json:"error"`
 }
 
+func timeEntryFromResponse(values map[string]any, fallback timeentry.Entry) (timeentry.Entry, error) {
+	merged := make(map[string]any, len(values)+6)
+	for key, value := range values {
+		merged[key] = value
+	}
+	if timeResponseValueEmpty(merged["date"]) {
+		merged["date"] = timeentry.DateKey(fallback.Date)
+	}
+	if timeResponseValueEmpty(merged["timeSpent"]) {
+		merged["timeSpent"] = fallback.TimeSpent.Milliseconds()
+	}
+	if timeResponseValueEmpty(merged["notes"]) {
+		merged["notes"] = fallback.Notes
+	}
+	if !timeResponseIDNamePresent(merged["project"]) && fallback.Project.ID != "" {
+		merged["project"] = timeResponseIDName(fallback.Project)
+	}
+	if !timeResponseIDNamePresent(merged["task"]) && fallback.Task != nil {
+		merged["task"] = timeResponseIDName(*fallback.Task)
+	}
+	if !timeResponseIDNamePresent(merged["ticket"]) && fallback.Ticket != nil {
+		merged["ticket"] = timeResponseIDName(*fallback.Ticket)
+	}
+	if !timeResponseIDNamePresent(merged["person"]) && fallback.Person != nil {
+		merged["person"] = timeResponseIDName(*fallback.Person)
+	}
+	entry, err := timeentry.FromMap(merged)
+	if err != nil {
+		return entry, err
+	}
+	if entry.ID == "" {
+		entry.ID = fallback.ID
+	}
+	return entry, nil
+}
+
+func timeResponseValueEmpty(value any) bool {
+	if value == nil {
+		return true
+	}
+	text, ok := value.(string)
+	return ok && strings.TrimSpace(text) == ""
+}
+
+func timeResponseIDNamePresent(value any) bool {
+	values, ok := value.(map[string]any)
+	if !ok || len(values) == 0 {
+		return false
+	}
+	return stringField(values, "id") != "" || stringField(values, "label") != "" || stringField(values, "name") != ""
+}
+
+func timeResponseIDName(value timeentry.IDName) map[string]any {
+	return map[string]any{"id": value.ID, "label": value.Name}
+}
+
 func timeEdit(ctx context.Context, cfg *config.Config, client *solutions.Client, args []string, in io.Reader, out io.Writer) error {
 	if err := requireLogin(cfg); err != nil {
 		return err
 	}
-	if len(args) == 0 {
-		return errors.New("usage: panda time edit <id|date#N> [--time ...] [--notes ...]")
+	selector := ""
+	optionArgs := args
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		selector = args[0]
+		optionArgs = args[1:]
 	}
-	selector := args[0]
-	options, err := parseTimeEntryOptions(args[1:])
+	options, err := parseTimeEntryOptions(optionArgs)
 	if err != nil {
 		return err
 	}
@@ -472,9 +932,24 @@ func timeEdit(ctx context.Context, cfg *config.Config, client *solutions.Client,
 	if options.repeatSet || options.fromSet || options.toSet {
 		return errors.New("schedules are only available when adding entries")
 	}
-	entry, err := findTimeEntry(ctx, client, selector)
+	interactive := timeInteractive(in, out, optionArgs)
+	var entry timeentry.Entry
+	switch {
+	case selector != "":
+		entry, err = findTimeEntry(ctx, client, selector)
+	case interactive:
+		entry, err = selectTimeEntry(ctx, cfg, client, terminalTimeUI{in: in, out: out}, out)
+	default:
+		return errors.New("usage: panda time edit <id|date#N> [--time ...] [--notes ...]")
+	}
 	if err != nil {
 		return err
+	}
+	if interactive {
+		options, err = promptTimeEditOptions(ctx, cfg, client, entry, terminalTimeUI{in: in, out: out}, out)
+		if err != nil {
+			return err
+		}
 	}
 	now := timeNow()
 
@@ -541,7 +1016,7 @@ func timeEdit(ctx context.Context, cfg *config.Config, client *solutions.Client,
 	}
 
 	taskSelector, ticketSelector := options.task, options.ticket
-	if projectChanged {
+	if projectChanged && !options.taskSet && !options.ticketSet {
 		taskSelector, ticketSelector = "", ""
 	}
 	if !options.taskSet && !projectChanged {
@@ -576,7 +1051,21 @@ func timeEdit(ctx context.Context, cfg *config.Config, client *solutions.Client,
 	if err != nil {
 		return err
 	}
-	updated, err := timeentry.FromMap(updatedMap)
+	fallback := timeentry.Entry{
+		ID:        entry.ID,
+		Project:   timeentry.IDName{ID: project.ID, Name: project.Name},
+		Person:    entry.Person,
+		Date:      date,
+		TimeSpent: duration,
+		Notes:     notes,
+	}
+	if scope == timeentry.ScopeTask {
+		fallback.Task = &timeentry.IDName{ID: target.ID, Name: target.Name}
+	}
+	if scope == timeentry.ScopeSupportTicket {
+		fallback.Ticket = &timeentry.IDName{ID: target.ID, Name: target.Name}
+	}
+	updated, err := timeEntryFromResponse(updatedMap, fallback)
 	if err != nil {
 		return err
 	}

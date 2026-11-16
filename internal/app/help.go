@@ -448,7 +448,7 @@ var manualPages = map[string]manualPage{
 	},
 	"time": {
 		name:     "panda time - track time entries",
-		synopsis: []string{"panda time [list filters]", "panda time add [duration] [options]", "panda time edit <id|date#N> [options]", "panda time remove <id|date#N> [--yes]", "panda time summary [range] [--by day|week|month]", "panda time leave add|remove|list [dates...]", "panda time holiday add|remove|list [dates...]", "panda time config [show|set|unset]"},
+		synopsis: []string{"panda time [list filters]", "panda time add [duration] [options]", "panda time edit [<id|date#N>] [options]", "panda time remove <id|date#N> [--yes]", "panda time summary [range] [--by day|week|month]", "panda time leave add|remove|list [dates...]", "panda time holiday add|remove|list [dates...]", "panda time config [show|set|unset]"},
 		description: []string{
 			"Create, edit, remove, list, and summarize personal time entries in Solutions. Changes are sent directly to the timeTracking API; they are not staged for panda push.",
 			"Defaults come from panda time config. The default project falls back to the active project selected with panda config set project. The default scope is global and the default time spent is 1h.",
@@ -477,6 +477,7 @@ var manualPages = map[string]manualPage{
 		synopsis: []string{"panda time add [duration] [--date <date>] [--project <name|id>] [--scope <scope>] [--task <selector>|--ticket <selector>] --notes <text> [--todo] [--repeat <frequency> --from <date> --to <date>] [--json]"},
 		description: []string{
 			"Create a time entry for the current user. The default duration is 1h and the default date is today. Plain duration values are hours; 1h30m, 90m, and 1.5h are also accepted.",
+			"On a terminal, running without options opens an interactive wizard for duration, date, project, scope, target, notes, and an optional repeat schedule. Supplying any option keeps noninteractive behavior.",
 			"With --scope task or --scope supportTicket, pass --task or --ticket with an ID, number, label, or title. On a terminal, Panda shows a selector when the target is omitted.",
 			"Use --todo or a zero duration to create a to-do entry. Use --repeat daily, weekly, or biweekly with a date range to create scheduled entries; weekends, leave days, and holidays are skipped. Schedules are capped at 50 occurrences.",
 			"Notes are required and cannot be empty.",
@@ -499,9 +500,11 @@ var manualPages = map[string]manualPage{
 	},
 	"time edit": {
 		name:     "panda time edit - edit a time entry",
-		synopsis: []string{"panda time edit <id|date#N> [--date <date>] [--time <duration>] [--project <name|id>] [--scope <scope>] [--task <selector>|--ticket <selector>] [--notes <text>] [--todo] [--json]"},
+		synopsis: []string{"panda time edit [<id|date#N>] [--date <date>] [--time <duration>] [--project <name|id>] [--scope <scope>] [--task <selector>|--ticket <selector>] [--notes <text>] [--todo] [--json]"},
 		description: []string{
 			"Edit a time entry by record ID or by date#N, where N is the 1-based position in that day's entry list. Fields not supplied keep their current values.",
+			"On a terminal, running without options opens an interactive wizard. When the selector is omitted, Panda prompts for a date and lets you choose one of that day's entries; fields are prefilled with current values and Enter keeps them.",
+			"Supplying any option keeps noninteractive behavior.",
 			"Changing --scope to global clears the task or ticket. Changing scope to task or supportTicket requires a target selector or an interactive selection.",
 		},
 		arguments: []manualOption{{"id|date#N", "Time entry record ID, or a date plus a 1-based index such as 2026-11-16#2."}},
@@ -515,7 +518,7 @@ var manualPages = map[string]manualPage{
 			{"--todo", "Make the entry a zero-duration to-do."},
 			{"--json", "Emit the updated entry as versioned JSON."},
 		},
-		examples: []string{"panda time edit 2026-11-16#1 --time 45m", "panda time edit 69c7... --notes \"Updated note\"", "panda time edit 2026-11-16#2 --scope global"},
+		examples: []string{"panda time edit 2026-11-16#1 --time 45m", "panda time edit 69c7... --notes \"Updated note\"", "panda time edit 2026-11-16#2 --scope global", "panda time edit", "panda time edit 2026-11-16#1"},
 	},
 	"time remove": {
 		name:        "panda time remove - delete a time entry",

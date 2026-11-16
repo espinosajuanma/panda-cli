@@ -557,6 +557,10 @@ Creates one entry or a scheduled series. Options include `--date`, `--project`,
 `--scope`, `--task`, `--ticket`, `--notes`/`-m`, `--todo`, `--repeat`,
 `--from`, `--to`, and `--json`.
 
+On a terminal, running `panda time add` without options opens a guided wizard
+for the duration, date, project, scope, target, notes, and an optional repeat
+schedule. Supplying any option keeps noninteractive behavior.
+
 With `--scope task` or `--scope supportTicket`, select the target with
 `--task <id|number|label|title>` or `--ticket <id|number|label|title>`. On a
 terminal, Panda opens a selector when the target is omitted.
@@ -566,21 +570,29 @@ weekends, leave days, and holidays, require `--to`, and are capped at 50
 occurrences.
 
 ```sh
+panda time add
 panda time add 2h --notes "Code review"
 panda time add --todo --scope task --task 42 --notes "Review tests"
 panda time add 1h --repeat daily --from 2026-11-16 --to 2026-11-20 --notes "Standup"
 ```
 
-### `panda time edit <id|date#N> [options]`
+### `panda time edit [<id|date#N>] [options]`
 
 Edits an entry by record ID or by `date#N`, where `N` is the 1-based position in
 that day's entry list. Supported options include `--date`, `--time`, `--project`,
 `--scope`, `--task`, `--ticket`, `--notes`, `--todo`, and `--json`.
 
+On a terminal, running without options opens a guided wizard. When the selector
+is omitted, Panda prompts for a date and then lets you choose one of that day's
+entries. Fields are prefilled with current values, and Enter keeps them.
+Supplying any option keeps noninteractive behavior.
+
 Changing scope to `global` clears the task/ticket. Changing to `task` or
 `supportTicket` requires a target selector or an interactive selection.
 
 ```sh
+panda time edit
+panda time edit 2026-11-16#1
 panda time edit 2026-11-16#1 --time 45m
 panda time edit 69c7... --notes "Updated note"
 ```

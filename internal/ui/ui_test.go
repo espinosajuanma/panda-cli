@@ -40,6 +40,34 @@ func TestSplitCommandRejectsIncompleteSyntax(t *testing.T) {
 	}
 }
 
+func TestSelectorOptionLabelFallsBackToValue(t *testing.T) {
+	if got := selectorOptionLabel(selectorOption{value: "project-1", label: "Stokes Wagner"}); got != "Stokes Wagner" {
+		t.Fatalf("selectorOptionLabel() = %q, want label", got)
+	}
+	if got := selectorOptionLabel(selectorOption{value: "project-1", label: "  "}); got != "project-1" {
+		t.Fatalf("selectorOptionLabel() = %q, want value fallback", got)
+	}
+}
+
+func TestFinishSelectorPrintsDisplayLabel(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "selector-output")
+	file, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	finishSelector(file, 0, "Stokes Wagner")
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "Stokes Wagner") {
+		t.Fatalf("selector confirmation = %q, want display label", data)
+	}
+}
+
 func TestPromptReadsLineAndTrimsWhitespace(t *testing.T) {
 	var output bytes.Buffer
 	got, err := Prompt(strings.NewReader("  panda  \nignored"), &output, "Name: ")

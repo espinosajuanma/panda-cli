@@ -9,10 +9,209 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/espinosajuanma/panda-cli/internal/config"
 	"github.com/espinosajuanma/panda-cli/internal/solutions"
+	"github.com/espinosajuanma/panda-cli/internal/timeentry"
 )
+
+type scriptedTimeUI struct {
+	prompts         []string
+	selections      []string
+	promptMessages  []string
+	selectPrompts   []string
+	selectedOptions []string
+	promptIndex     int
+	selectIndex     int
+}
+
+func (ui *scriptedTimeUI) Prompt(message string) (string, error) {
+	ui.promptMessages = append(ui.promptMessages, message)
+	if ui.promptIndex >= len(ui.prompts) {
+		return "", fmt.Errorf("unexpected prompt %q", message)
+	}
+	value := ui.prompts[ui.promptIndex]
+	ui.promptIndex++
+	return value, nil
+}
+
+func (ui *scriptedTimeUI) Select(prompt string, options []selectorOption, selected string) (string, error) {
+	ui.selectPrompts = append(ui.selectPrompts, prompt)
+	ui.selectedOptions = append(ui.selectedOptions, selected)
+	if ui.selectIndex >= len(ui.selections) {
+		return "", fmt.Errorf("unexpected selector %q", prompt)
+	}
+	value := ui.selections[ui.selectIndex]
+	ui.selectIndex++
+	for _, option := range options {
+		if option.value == value {
+			return value, nil
+		}
+	}
+	return "", fmt.Errorf("selection %q is not available in %q", value, prompt)
+}
+
+func TestTimeArgsHaveFlags(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+		want bool
+	}{
+		{name: "empty", args: nil, want: false},
+		{name: "positional duration", args: []string{"1h30m"}, want: false},
+		{name: "long flag", args: []string{"2h", "--notes", "Work"}, want: true},
+		{name: "short flag", args: []string{"-m", "Work"}, want: true},
+		{name: "terminator", args: []string{"--", "1h"}, want: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := timeArgsHaveFlags(test.args); got != test.want {
+				t.Fatalf("timeArgsHaveFlags(%v) = %v, want %v", test.args, got, test.want)
+			}
+		})
+	}
+}
+
+func TestTimeScopeChoicesUseTitleCaseLabels(t *testing.T) {
+	choices := timeScopeChoices()
+	want := map[string]string{
+		"global":        "Global",
+		"task":          "Task",
+		"supportTicket": "Support Ticket",
+	}
+	if len(choices) != len(want) {
+		t.Fatalf("scope choices = %#v", choices)
+	}
+	for _, choice := range choices {
+		if choice.label != want[choice.value] {
+			t.Errorf("scope %q label = %q, want %q", choice.value, choice.label, want[choice.value])
+		}
+	}
+}
+
+func TestInteractiveTimeAddPromptsForAllFields(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/data/projects":
+			_, _ = w.Write([]byte(`{"total":2,"items":[{"id":"project-1","name":"Alpha"},{"id":"project-2","name":"Beta"}]}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/data/dev.tasks":
+			if r.URL.Query().Get("project.id") != "project-2" {
+				t.Fatalf("missing project filter: %v", r.URL.Query())
+			}
+			_, _ = w.Write([]byte(`{"total":1,"items":[{"id":"task-2","number":7,"label":"Ship release","status":"inProgress"}]}`))
+		default:
+			t.Fatalf("unexpected request %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	defer server.Close()
+
+	cfg := testTimeConfig()
+	client := solutions.NewClient(server.URL, cfg.Token)
+	ui := &scriptedTimeUI{
+		prompts:    []string{"45m", "2026-11-20", "Implement", "", "2026-11-25"},
+		selections: []string{"project-2", "task", "task-2", "weekly"},
+	}
+	options, err := promptTimeAddOptions(context.Background(), cfg, client, timeEntryOptions{}, ui, &bytes.Buffer{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if options.duration != "45m" || options.date != "2026-11-20" || options.project != "project-2" || options.scope != "task" {
+		t.Fatalf("unexpected options: %#v", options)
+	}
+	if options.task != "task-2" || !options.taskSet || options.notes != "Implement" {
+		t.Fatalf("unexpected target or notes: %#v", options)
+	}
+	if !options.repeatSet || options.repeat != "weekly" || options.from != "2026-11-20" || options.to != "2026-11-25" {
+		t.Fatalf("unexpected schedule: %#v", options)
+	}
+	if len(ui.promptMessages) != 5 || len(ui.selectPrompts) != 4 {
+		t.Fatalf("prompt calls = %d, selector calls = %d", len(ui.promptMessages), len(ui.selectPrompts))
+	}
+}
+
+func TestInteractiveTimeEditPromptsWithCurrentValues(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/data/projects":
+			_, _ = w.Write([]byte(`{"total":2,"items":[{"id":"project-1","name":"Alpha"},{"id":"project-2","name":"Beta"}]}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/data/dev.tasks":
+			if r.URL.Query().Get("project.id") != "project-2" {
+				t.Fatalf("missing project filter: %v", r.URL.Query())
+			}
+			_, _ = w.Write([]byte(`{"total":1,"items":[{"id":"task-9","number":9,"label":"New target","status":"toDo"}]}`))
+		default:
+			t.Fatalf("unexpected request %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	defer server.Close()
+
+	cfg := testTimeConfig()
+	client := solutions.NewClient(server.URL, cfg.Token)
+	entry := timeentry.Entry{
+		ID:        "entry-1",
+		Project:   timeentry.IDName{ID: "project-1", Name: "Alpha"},
+		Task:      &timeentry.IDName{ID: "task-1", Name: "Old target"},
+		Date:      time.Date(2026, time.November, 16, 0, 0, 0, 0, time.Local),
+		TimeSpent: time.Hour,
+		Notes:     "Original",
+	}
+	ui := &scriptedTimeUI{
+		prompts:    []string{"", "", "Updated"},
+		selections: []string{"project-2", "task", "task-9"},
+	}
+	options, err := promptTimeEditOptions(context.Background(), cfg, client, entry, ui, &bytes.Buffer{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if options.duration != "1h" || options.date != "2026-11-16" || options.project != "project-2" || options.scope != "task" {
+		t.Fatalf("unexpected options: %#v", options)
+	}
+	if options.task != "task-9" || !options.taskSet || options.notes != "Updated" {
+		t.Fatalf("unexpected target or notes: %#v", options)
+	}
+}
+
+func TestInteractiveTimeEditSelectsEntryByDate(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if timeUserHandler(w, r) {
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if r.Method == http.MethodGet && r.URL.Path == "/data/timeTracking" {
+			_, _ = w.Write([]byte(`{"total":2,"items":[{"id":"entry-a","date":"2026-11-16","timeSpent":3600000,"notes":"A","project":{"id":"p","label":"P"}},{"id":"entry-b","date":"2026-11-16","timeSpent":1800000,"notes":"B","project":{"id":"p","label":"P"}}]}`))
+			return
+		}
+		t.Fatalf("unexpected request %s %s", r.Method, r.URL.Path)
+	}))
+	defer server.Close()
+
+	cfg := testTimeConfig()
+	client := solutions.NewClient(server.URL, cfg.Token)
+	ui := &scriptedTimeUI{
+		prompts:    []string{"2026-11-16"},
+		selections: []string{"entry-b"},
+	}
+	entry, err := selectTimeEntry(context.Background(), cfg, client, ui, &bytes.Buffer{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if entry.ID != "entry-b" {
+		t.Fatalf("entry = %#v", entry)
+	}
+}
+
+func TestTimeEditRequiresSelectorOutsideInteractiveTerminal(t *testing.T) {
+	cfg := testTimeConfig()
+	client := solutions.NewClient("http://127.0.0.1", cfg.Token)
+	var output bytes.Buffer
+	err := timeEdit(context.Background(), cfg, client, nil, strings.NewReader(""), &output)
+	if err == nil || !strings.Contains(err.Error(), "usage: panda time edit") {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
 
 func testTimeConfig() *config.Config {
 	return &config.Config{
@@ -209,6 +408,97 @@ func TestTimeEditAndRemove(t *testing.T) {
 	}
 	if !strings.Contains(output.String(), `"removed"`) {
 		t.Fatalf("unexpected remove output: %s", output.String())
+	}
+}
+
+func TestTimeAddToleratesPartialLogTimeResponse(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if timeUserHandler(w, r) {
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/data/timeTracking":
+			_, _ = w.Write([]byte(`{"total":0,"items":[]}`))
+		case r.Method == http.MethodPut && r.URL.Path == "/data/timeTracking/logTime":
+			_, _ = w.Write([]byte(`{"id":"entry-partial"}`))
+		default:
+			t.Fatalf("unexpected request %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	defer server.Close()
+
+	cfg := testTimeConfig()
+	client := solutions.NewClient(server.URL, cfg.Token)
+	var output bytes.Buffer
+	if err := timeAdd(context.Background(), cfg, client, []string{"1h", "--notes", "Work", "--date", "2026-11-16", "--json"}, strings.NewReader(""), &output); err != nil {
+		t.Fatal(err)
+	}
+	var document map[string]any
+	if err := json.Unmarshal(output.Bytes(), &document); err != nil {
+		t.Fatal(err)
+	}
+	if document["created"] != float64(1) || document["failed"] != float64(0) {
+		t.Fatalf("unexpected document: %s", output.String())
+	}
+	entry := document["entries"].([]any)[0].(map[string]any)
+	if entry["id"] != "entry-partial" || entry["date"] != "2026-11-16" || entry["timeSpentMs"] != float64(3600000) {
+		t.Fatalf("unexpected entry: %#v", entry)
+	}
+	if entry["notes"] != "Work" || entry["projectId"] != "project-1" {
+		t.Fatalf("fallback fields missing: %#v", entry)
+	}
+}
+
+func TestTimeEditToleratesPartialUpdateResponse(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/data/timeTracking/entry-1":
+			_, _ = w.Write([]byte(`{"id":"entry-1","date":"2026-11-16","timeSpent":3600000,"notes":"Original","project":{"id":"project-1","label":"Alpha"}}`))
+		case r.Method == http.MethodPut && r.URL.Path == "/data/timeTracking/entry-1":
+			_, _ = w.Write([]byte(`{"id":"entry-1"}`))
+		default:
+			t.Fatalf("unexpected request %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	defer server.Close()
+
+	cfg := testTimeConfig()
+	client := solutions.NewClient(server.URL, cfg.Token)
+	var output bytes.Buffer
+	if err := timeEdit(context.Background(), cfg, client, []string{"entry-1", "--time", "30m", "--notes", "Updated", "--date", "2026-11-17", "--json"}, strings.NewReader(""), &output); err != nil {
+		t.Fatal(err)
+	}
+	var document map[string]any
+	if err := json.Unmarshal(output.Bytes(), &document); err != nil {
+		t.Fatal(err)
+	}
+	entry := document["entry"].(map[string]any)
+	if entry["id"] != "entry-1" || entry["date"] != "2026-11-17" || entry["timeSpentMs"] != float64(1800000) || entry["notes"] != "Updated" {
+		t.Fatalf("unexpected entry: %#v", entry)
+	}
+}
+
+func TestTimeEntryFromResponsePrefersResponseValues(t *testing.T) {
+	fallback := timeentry.Entry{
+		ID:        "fallback",
+		Project:   timeentry.IDName{ID: "project-1", Name: "Alpha"},
+		Date:      time.Date(2026, time.November, 16, 0, 0, 0, 0, time.Local),
+		TimeSpent: time.Hour,
+		Notes:     "Fallback",
+	}
+	entry, err := timeEntryFromResponse(map[string]any{
+		"id":        "remote",
+		"date":      "2026-11-15",
+		"timeSpent": float64(1800000),
+		"notes":     "Remote",
+	}, fallback)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if entry.ID != "remote" || timeentry.DateKey(entry.Date) != "2026-11-15" || entry.TimeSpent != 30*time.Minute || entry.Notes != "Remote" {
+		t.Fatalf("unexpected entry: %#v", entry)
 	}
 }
 

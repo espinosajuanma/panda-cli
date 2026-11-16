@@ -154,6 +154,7 @@ func runSelector(in, out *os.File, prompt string, options []selectorOption, init
 			current.cursor = max(0, len(matches)-1)
 		}
 		var value string
+		var display string
 		var selectionErr error
 		finishedSelection := false
 		switch key {
@@ -168,10 +169,13 @@ func runSelector(in, out *os.File, prompt string, options []selectorOption, init
 		case selectorEnter:
 			if multiple {
 				value = selectedSummary(options, current.selected)
+				display = value
 				finishedSelection = true
 			}
 			if !multiple && len(matches) > 0 {
-				value = options[matches[current.cursor]].value
+				option := options[matches[current.cursor]]
+				value = option.value
+				display = selectorOptionLabel(option)
 				finishedSelection = true
 			}
 		case selectorSpace:
@@ -193,13 +197,13 @@ func runSelector(in, out *os.File, prompt string, options []selectorOption, init
 			}
 		case selectorEscape:
 			if escapeCancels {
-				value, selectionErr, finishedSelection = "Canceled", ErrSelectionEscaped, true
+				value, display, selectionErr, finishedSelection = "Canceled", "Canceled", ErrSelectionEscaped, true
 			} else {
 				current.filter = ""
 				current.cursor = 0
 			}
 		case selectorCancel:
-			value, selectionErr, finishedSelection = "Canceled", ErrSelectionCanceled, true
+			value, display, selectionErr, finishedSelection = "Canceled", "Canceled", ErrSelectionCanceled, true
 		default:
 			if unicode.IsPrint(key) && key != ' ' {
 				current.filter += string(key)
@@ -208,7 +212,7 @@ func runSelector(in, out *os.File, prompt string, options []selectorOption, init
 		}
 		if finishedSelection {
 			current.width, current.height = width, height
-			finishSelector(out, clearRows, value)
+			finishSelector(out, clearRows, display)
 			current.finished = true
 			mutex.Unlock()
 			stop()
@@ -499,6 +503,13 @@ func selectedSummary(options []selectorOption, selected map[string]bool) string 
 		return "No labels"
 	}
 	return strings.Join(labels, ", ")
+}
+
+func selectorOptionLabel(option selectorOption) string {
+	if strings.TrimSpace(option.label) == "" {
+		return option.value
+	}
+	return option.label
 }
 
 func finishSelector(out *os.File, lines int, selection string) {
