@@ -510,10 +510,15 @@ Default behaviors:
 - Date: today.
 - Time spent: `1h`.
 
-### `panda time list [range] [filters] [--missing] [--todos] [--all-days] [--wide] [--json]`
+### `panda time list [range] [filters] [--missing] [--todos] [--all-days] [--verbose|-v] [--wide] [--json]`
 
 Lists entries for a day, week, month, or custom range. Weeks run Monday through
 Sunday. The default range is today.
+
+Entries are grouped by day and then by project. Day headings are shown in bold
+green and the table omits the date and project columns. Entry IDs are hidden
+unless `--verbose`/`-v` is used. Tasks and support tickets are shown by number,
+and notes are shortened with `...` to fit the table unless `--wide` is used.
 
 Range options, choose one:
 
@@ -529,7 +534,8 @@ Filters:
 - `--missing`: show only working days with missing time.
 - `--todos`: show only zero-duration to-do entries.
 - `--all-days`: include weekends, leave days, holidays, and future dates.
-- `--wide`: do not truncate notes.
+- `--verbose`, `-v`: show entry IDs.
+- `--wide`: show every table column and do not wrap notes.
 - `--json`: emit a versioned document with entries, day totals, and missing
   time.
 

@@ -527,9 +527,10 @@ var manualPages = map[string]manualPage{
 	},
 	"time list": {
 		name:     "panda time list - list and filter time entries",
-		synopsis: []string{"panda time list [--date <date>|--week [value]|--month [value]|--from <date> --to <date>] [--project <name|id>] [--scope <scope,...>] [--missing] [--todos] [--all-days] [--wide] [--json]"},
+		synopsis: []string{"panda time list [--date <date>|--week [value]|--month [value]|--from <date> --to <date>] [--project <name|id>] [--scope <scope,...>] [--missing] [--todos] [--all-days] [--verbose|-v] [--wide] [--json]"},
 		description: []string{
 			"List personal time entries for a day, week, month, or custom range. Bare panda time lists today.",
+			"Entries are grouped by day and then by project. Day summaries are shown in bold green; entry IDs are hidden unless --verbose is used. Tasks and support tickets are shown by number, and notes are shortened with ... to fit the table unless --wide is used.",
 			"The default range is today. Weeks run Monday through Sunday. Missing time is calculated on business days only, excluding weekends, leave days, and holidays, and never for future dates.",
 			"By default Panda shows days with entries and business days with missing time. --all-days includes empty weekends, leave days, holidays, and future dates. --missing shows only days with missing time.",
 		},
@@ -543,10 +544,11 @@ var manualPages = map[string]manualPage{
 			{"--missing", "Show only working days with missing time."},
 			{"--todos", "Show only zero-duration to-do entries."},
 			{"--all-days", "Include non-working and future dates."},
-			{"--wide", "Do not truncate notes."},
+			{"--verbose, -v", "Show entry IDs."},
+			{"--wide", "Show every table column and do not wrap notes."},
 			{"--json", "Emit a versioned JSON document with days, entries, and totals."},
 		},
-		examples: []string{"panda time list", "panda time list --week", "panda time list --month last --missing", "panda time list --from 2026-11-01 --to 2026-11-15 --project Alpha", "panda time list --month --json"},
+		examples: []string{"panda time list", "panda time list --week", "panda time list --month last --missing", "panda time list --from 2026-11-01 --to 2026-11-15 --project Alpha", "panda time list --month --verbose", "panda time list --month --json"},
 	},
 	"time summary": {
 		name:        "panda time summary - summarize logged and missing time",

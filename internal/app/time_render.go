@@ -4,10 +4,13 @@ import (
 	"fmt"
 	"io"
 	"sort"
+	"strings"
 	"text/tabwriter"
 
 	"github.com/espinosajuanma/panda-cli/internal/config"
+	"github.com/espinosajuanma/panda-cli/internal/report"
 	"github.com/espinosajuanma/panda-cli/internal/timeentry"
+	"github.com/espinosajuanma/panda-cli/internal/ui"
 )
 
 type timeJSONEntry struct {
@@ -216,80 +219,162 @@ func renderTimeSummaryJSON(out io.Writer, dateRange timeentry.DateRange, groupin
 	})
 }
 
-func renderTimeList(out io.Writer, dateRange timeentry.DateRange, options timeRangeOptions, days []timeentry.DaySummary, _ []timeentry.Entry) error {
+func renderTimeList(out, colorTarget io.Writer, dateRange timeentry.DateRange, options timeRangeOptions, days []timeentry.DaySummary, _ []timeentry.Entry) error {
+	terminal := ui.IsTerminal(colorTarget)
+	terminalWidth := 0
+	if terminal && !options.wide {
+		terminalWidth, _, _ = ui.TerminalSize(colorTarget)
+	}
+	width := report.ListTableWidth(options.wide, terminal, terminalWidth)
+	return renderTimeListWithWidth(out, colorTarget, dateRange, options, days, width)
+}
+
+func renderTimeListWithWidth(out, colorTarget io.Writer, dateRange timeentry.DateRange, options timeRangeOptions, days []timeentry.DaySummary, width int) error {
 	fmt.Fprintf(out, "Time entries %s to %s\n\n", timeentry.DateKey(dateRange.Start), timeentry.DateKey(dateRange.End))
 	if len(days) == 0 {
 		fmt.Fprintln(out, "No matching time entries or missing-hour days.")
 		return nil
 	}
-	writer := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
-	fmt.Fprintln(writer, "DATE\tTIME\tSCOPE\tPROJECT\tTASK/TICKET\tNOTES\tID")
+	printed := false
 	for _, day := range days {
-		entries := day.Entries
-		if options.todos {
-			entries = entries[:0:0]
-			for _, entry := range day.Entries {
-				if entry.IsTodo() {
-					entries = append(entries, entry)
-				}
-			}
-		}
-		if len(entries) > 0 {
-			for _, entry := range entries {
-				notes := entry.Notes
-				if !options.wide {
-					notes = truncateRunes(notes, 60)
-				}
-				target := entry.Target()
-				if target == "" {
-					target = "-"
-				}
-				duration := timeentry.FormatDuration(entry.TimeSpent)
-				if entry.IsTodo() {
-					duration = "TODO"
-				}
-				fmt.Fprintf(writer, "%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
-					timeentry.DateKey(entry.Date), duration, entry.Scope(), entry.Project.Name, target, notes, entry.ID)
-			}
-		}
-		if err := writer.Flush(); err != nil {
-			return err
-		}
-		status := ""
-		switch day.Kind {
-		case timeentry.DayWeekend:
-			status = " · weekend"
-		case timeentry.DayLeave:
-			status = " · leave"
-		case timeentry.DayHoliday:
-			status = " · holiday"
-			if day.HolidayName != "" {
-				status += " (" + day.HolidayName + ")"
-			}
-		}
-		if day.IsFuture {
-			status += " · future"
-		}
-		if len(entries) == 0 {
-			if day.Missing > 0 {
-				fmt.Fprintf(out, "%s%s: no entries · %s missing\n", timeentry.DateKey(day.Date), status, timeentry.FormatDuration(day.Missing))
-			}
+		entries := timeDayEntries(day, options.todos)
+		if len(entries) == 0 && day.Missing <= 0 {
 			continue
 		}
-		line := fmt.Sprintf("%s%s: %s logged", timeentry.DateKey(day.Date), status, timeentry.FormatDuration(day.Logged))
-		if day.Expected > 0 {
-			line += fmt.Sprintf(" / %s target · %s missing", timeentry.FormatDuration(day.Expected), timeentry.FormatDuration(day.Missing))
-			if day.Overage > 0 {
-				line += fmt.Sprintf(" · %s over", timeentry.FormatDuration(day.Overage))
+		if printed {
+			fmt.Fprintln(out)
+		}
+		printed = true
+		fmt.Fprintln(out, ui.ColorText(colorTarget, "1;32", timeDayHeading(day, entries)))
+		for index, group := range groupTimeEntriesByProject(entries) {
+			if index > 0 {
+				fmt.Fprintln(out)
+			}
+			fmt.Fprintln(out, group.name)
+			if err := renderTimeProjectTable(out, colorTarget, group.entries, width, options.verbose); err != nil {
+				return err
 			}
 		}
-		fmt.Fprintln(out, line)
 	}
 	total := timeentry.Totals(days)
 	fmt.Fprintf(out, "\nTotal: %s logged · %s expected · %s missing · %s over\n",
 		timeentry.FormatDuration(total.Logged), timeentry.FormatDuration(total.Expected),
 		timeentry.FormatDuration(total.Missing), timeentry.FormatDuration(total.Overage))
 	return nil
+}
+
+func timeDayEntries(day timeentry.DaySummary, todosOnly bool) []timeentry.Entry {
+	if !todosOnly {
+		return day.Entries
+	}
+	entries := make([]timeentry.Entry, 0, len(day.Entries))
+	for _, entry := range day.Entries {
+		if entry.IsTodo() {
+			entries = append(entries, entry)
+		}
+	}
+	return entries
+}
+
+func timeDayHeading(day timeentry.DaySummary, entries []timeentry.Entry) string {
+	status := ""
+	switch day.Kind {
+	case timeentry.DayWeekend:
+		status = " · weekend"
+	case timeentry.DayLeave:
+		status = " · leave"
+	case timeentry.DayHoliday:
+		status = " · holiday"
+		if day.HolidayName != "" {
+			status += " (" + day.HolidayName + ")"
+		}
+	}
+	if day.IsFuture {
+		status += " · future"
+	}
+	if len(entries) == 0 {
+		return fmt.Sprintf("%s%s: no entries · %s missing", timeentry.DateKey(day.Date), status, timeentry.FormatDuration(day.Missing))
+	}
+	line := fmt.Sprintf("%s%s: %s logged", timeentry.DateKey(day.Date), status, timeentry.FormatDuration(day.Logged))
+	if day.Expected > 0 {
+		line += fmt.Sprintf(" / %s target · %s missing", timeentry.FormatDuration(day.Expected), timeentry.FormatDuration(day.Missing))
+		if day.Overage > 0 {
+			line += fmt.Sprintf(" · %s over", timeentry.FormatDuration(day.Overage))
+		}
+	}
+	return line
+}
+
+type timeProjectGroup struct {
+	id      string
+	name    string
+	entries []timeentry.Entry
+}
+
+func groupTimeEntriesByProject(entries []timeentry.Entry) []timeProjectGroup {
+	groups := make([]timeProjectGroup, 0)
+	index := make(map[string]int)
+	for _, entry := range entries {
+		key := entry.Project.ID
+		if key == "" {
+			key = entry.Project.Name
+		}
+		position, ok := index[key]
+		if !ok {
+			name := entry.Project.Name
+			if name == "" {
+				name = entry.Project.ID
+			}
+			if name == "" {
+				name = "-"
+			}
+			groups = append(groups, timeProjectGroup{id: key, name: name})
+			position = len(groups) - 1
+			index[key] = position
+		}
+		groups[position].entries = append(groups[position].entries, entry)
+	}
+	sort.SliceStable(groups, func(i, j int) bool {
+		left, right := strings.ToLower(groups[i].name), strings.ToLower(groups[j].name)
+		if left != right {
+			return left < right
+		}
+		if groups[i].name != groups[j].name {
+			return groups[i].name < groups[j].name
+		}
+		return groups[i].id < groups[j].id
+	})
+	return groups
+}
+
+func renderTimeProjectTable(out, colorTarget io.Writer, entries []timeentry.Entry, width int, verbose bool) error {
+	headers := []string{"TIME", "SCOPE", "TASK/TICKET", "NOTES"}
+	if verbose {
+		headers = append(headers, "ID")
+	}
+	rows := make([]report.TableRow, 0, len(entries))
+	for _, entry := range entries {
+		duration := timeentry.FormatDuration(entry.TimeSpent)
+		if entry.IsTodo() {
+			duration = "TODO"
+		}
+		target := entry.TargetNumber()
+		if target == "" {
+			target = "-"
+		}
+		cells := []string{duration, entry.Scope().String(), target, report.TableCell(entry.Notes)}
+		if verbose {
+			cells = append(cells, entry.ID)
+		}
+		rows = append(rows, report.TableRow{Cells: cells})
+	}
+	return report.RenderTable(out, colorTarget, headers, rows, report.TableOptions{
+		Width:            width,
+		FlexibleColumn:   3,
+		DropOrder:        []string{"ID", "SCOPE", "TASK/TICKET"},
+		TruncateFlexible: width > 0,
+		Ellipsis:         "...",
+	})
 }
 
 func renderTimeSummary(out io.Writer, dateRange timeentry.DateRange, grouping timeentry.Grouping, periods []timeentry.PeriodSummary, total timeentry.PeriodSummary) error {
@@ -308,12 +393,4 @@ func renderTimeSummary(out io.Writer, dateRange timeentry.DateRange, grouping ti
 		timeentry.FormatDuration(total.Expected), timeentry.FormatDuration(total.Logged),
 		timeentry.FormatDuration(total.Missing), timeentry.FormatDuration(total.Overage), total.WorkingDays)
 	return nil
-}
-
-func truncateRunes(value string, limit int) string {
-	runes := []rune(value)
-	if len(runes) <= limit {
-		return value
-	}
-	return string(runes[:limit]) + "…"
 }

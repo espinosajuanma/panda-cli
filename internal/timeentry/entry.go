@@ -123,6 +123,35 @@ func (e Entry) Target() string {
 	return ""
 }
 
+func (e Entry) TargetNumber() string {
+	switch e.Scope() {
+	case ScopeTask:
+		if e.Task != nil {
+			return shortTarget(e.Task.Label())
+		}
+	case ScopeSupportTicket:
+		if e.Ticket != nil {
+			return shortTarget(e.Ticket.Label())
+		}
+	}
+	return ""
+}
+
+func shortTarget(label string) string {
+	label = strings.TrimSpace(label)
+	if !strings.HasPrefix(label, "#") {
+		return label
+	}
+	end := 1
+	for end < len(label) && label[end] >= '0' && label[end] <= '9' {
+		end++
+	}
+	if end == 1 {
+		return label
+	}
+	return label[:end]
+}
+
 func idName(value any) *IDName {
 	values, ok := value.(map[string]any)
 	if !ok || len(values) == 0 {

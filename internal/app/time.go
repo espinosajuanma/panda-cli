@@ -689,6 +689,7 @@ type timeRangeOptions struct {
 	allDays  bool
 	json     bool
 	wide     bool
+	verbose  bool
 	grouping string
 }
 
@@ -768,6 +769,8 @@ func parseTimeRangeOptions(args []string) (timeRangeOptions, error) {
 			options.json = true
 		case "--wide":
 			options.wide = true
+		case "--verbose", "-v":
+			options.verbose = true
 		case "--by":
 			optionValue, err := takeValue()
 			if err != nil {
@@ -889,7 +892,7 @@ func timeList(ctx context.Context, cfg *config.Config, client *solutions.Client,
 	if options.json {
 		return renderTimeListJSON(out, dateRange, options, scopes, projectFilter, displayDays, entries)
 	}
-	return renderTimeList(out, dateRange, options, displayDays, entries)
+	return renderTimeList(out, out, dateRange, options, displayDays, entries)
 }
 
 func timeSummary(ctx context.Context, cfg *config.Config, client *solutions.Client, args []string, out io.Writer) error {
@@ -902,6 +905,9 @@ func timeSummary(ctx context.Context, cfg *config.Config, client *solutions.Clie
 	}
 	if options.missing || options.todos || options.allDays || options.wide {
 		return errors.New("summary supports range, --project, --scope, --by, and --json")
+	}
+	if options.verbose {
+		return errors.New("summary does not support --verbose")
 	}
 	now := timeNow()
 	dateRange, err := resolveTimeRange(options, now)

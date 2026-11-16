@@ -127,3 +127,18 @@ func TestScheduledDatesSkipNonBusinessDays(t *testing.T) {
 		}
 	}
 }
+
+func TestTargetNumberUsesLeadingHashNumber(t *testing.T) {
+	entry := Entry{Task: &IDName{ID: "task-1", Name: "#13446. Release 3"}}
+	if got := entry.TargetNumber(); got != "#13446" {
+		t.Fatalf("TargetNumber = %q, want #13446", got)
+	}
+	entry = Entry{Ticket: &IDName{ID: "ticket-1", Name: "#836. Error while executing action"}}
+	if got := entry.TargetNumber(); got != "#836" {
+		t.Fatalf("TargetNumber = %q, want #836", got)
+	}
+	entry = Entry{Task: &IDName{ID: "task-2", Name: "Label without a number"}}
+	if got := entry.TargetNumber(); got != "Label without a number" {
+		t.Fatalf("TargetNumber fallback = %q", got)
+	}
+}
