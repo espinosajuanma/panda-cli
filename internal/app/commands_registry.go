@@ -95,6 +95,12 @@ var commandRegistry = map[string]commandSpec{
 			return listTasksForUser(env.ws, args, env.cfg.Email, env.out)
 		},
 	},
+	"time": {
+		name: "time",
+		run: func(env commandEnv, args []string) error {
+			return timeCommandContext(env.ctx, env.cfg, env.client, args, env.in, env.out)
+		},
+	},
 	"estimate": {
 		name:           "estimate",
 		needsWorkspace: true,

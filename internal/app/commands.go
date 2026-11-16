@@ -23,6 +23,7 @@ var mainCommands = []mainCommand{
 	{"labels [list|create|edit|delete]", "", "Manage project labels locally.", true},
 	{"packages [list|create|edit|delete]", "", "Manage project packages (epics) locally.", true},
 	{"list", "[status filters] [assignee/reviewer filters] [other filters] [--wide] [--json]", "List tasks with package, labels, and effort totals.", true},
+	{"time", "[add|list|edit|remove|summary|leave|holiday|config]", "Track time entries against projects, tasks, and support tickets.", false},
 	{"browse", "[list filters]", "Browse local tasks interactively without changing the workspace.", true},
 	{"estimate", "[status[,status...]] [--type <type,...>] [--all]", "Quickly assign complexity to tasks in selected statuses and types.", true},
 	{"pull", "", "Fetch project tasks, catalogs, and members into the workspace.", true},

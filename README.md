@@ -14,6 +14,7 @@ edit with your preferred tools.
 - Emit structured JSON for task lists, pending diffs, and push results.
 - Diagnose local configuration and workspace state with `panda doctor`.
 - Browse and inspect local tasks interactively with `panda browse`.
+- Track time against projects, tasks, and support tickets; summarize missing hours with configurable defaults, leave, and holidays.
 - Use interactive selectors, scriptable options, and shell completions.
 
 ## Requirements
@@ -63,6 +64,7 @@ them with `panda push`.
 | `panda config` / `panda path` | Select project, configure API URL, and inspect workspace |
 | `panda doctor` | Diagnose local configuration and workspace health |
 | `panda list` | Filter tasks, adapt the table to terminal width, and summarize effort by assignee; use `--wide` for all columns or `--json` for structured output |
+| `panda time` | Track time entries live: add, edit, remove, list, summarize missing hours, and manage defaults, leave, and holidays |
 | `panda browse` | Interactively browse and inspect local tasks |
 | `panda estimate` | Quickly assign complexity to selected task statuses and types |
 | `panda create` / `panda edit` | Create or edit tasks locally and change status; edit customer/internal release notes |

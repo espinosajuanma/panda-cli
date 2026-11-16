@@ -97,3 +97,48 @@ func setTestConfigHome(t *testing.T) {
 	t.Setenv("HOME", base)
 	t.Setenv("AppData", base)
 }
+
+func TestTimeSettingsDefaultsAndPersistence(t *testing.T) {
+	setTestConfigHome(t)
+	cfg := &Config{
+		APIURL: DefaultAPIURL,
+		Time: &TimeConfig{
+			DefaultScope:  TimeScopeTask,
+			MaxDailyHours: 6,
+			LeaveDays:     []string{"2026-11-20", "2026-11-19", "2026-11-20"},
+			Holidays:      []Holiday{{Date: "2026-12-25", Name: "Christmas"}, {Date: "2026-12-25", Name: "Christmas Day"}},
+		},
+	}
+	if err := cfg.Time.Normalize(); err != nil {
+		t.Fatal(err)
+	}
+	if err := cfg.Save(); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := loaded.TimeSettings()
+	if settings.DefaultScope != TimeScopeTask || settings.MaxDailyHours != 6 {
+		t.Fatalf("time settings = %#v", settings)
+	}
+	if len(settings.LeaveDays) != 2 || settings.LeaveDays[0] != "2026-11-19" {
+		t.Fatalf("leave days = %#v", settings.LeaveDays)
+	}
+	if len(settings.Holidays) != 1 || settings.Holidays[0].Name != "Christmas Day" {
+		t.Fatalf("holidays = %#v", settings.Holidays)
+	}
+}
+
+func TestTimeSettingsApplyDefaults(t *testing.T) {
+	cfg := &Config{}
+	settings := cfg.TimeSettings()
+	if settings.DefaultScope != DefaultTimeScope || settings.MaxDailyHours != DefaultMaxDailyHours {
+		t.Fatalf("defaults = %#v", settings)
+	}
+	invalid := &TimeConfig{DefaultScope: "other", MaxDailyHours: 25}
+	if err := invalid.Normalize(); err == nil {
+		t.Fatal("invalid time settings were accepted")
+	}
+}

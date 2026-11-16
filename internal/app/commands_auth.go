@@ -60,6 +60,12 @@ const bashCompletion = `_panda_complete() {
     COMPREPLY=( $(compgen -W "none" -- "$cur") )
   elif [[ ( "${COMP_WORDS[1]}" == "labels" || "${COMP_WORDS[1]}" == "packages" ) && $COMP_CWORD -eq 2 ]]; then
     COMPREPLY=( $(compgen -W "list create edit delete" -- "$cur") )
+  elif [[ "${COMP_WORDS[1]}" == "time" && $COMP_CWORD -eq 2 ]]; then
+    COMPREPLY=( $(compgen -W "add list edit remove summary leave holiday config" -- "$cur") )
+  elif [[ "${COMP_WORDS[1]}" == "time" && "${COMP_WORDS[2]}" == "config" && $COMP_CWORD -eq 3 ]]; then
+    COMPREPLY=( $(compgen -W "show set unset" -- "$cur") )
+  elif [[ "${COMP_WORDS[1]}" == "time" && ( "${COMP_WORDS[2]}" == "leave" || "${COMP_WORDS[2]}" == "holiday" ) && $COMP_CWORD -eq 3 ]]; then
+    COMPREPLY=( $(compgen -W "add remove list" -- "$cur") )
   else
     COMPREPLY=( $(compgen -W "@COMMANDS@" -- "$cur") )
   fi
@@ -73,6 +79,12 @@ _panda() {
     compadd -- labels package assignees json
   elif [[ ( "${words[2]}" == "labels" || "${words[2]}" == "packages" ) && $CURRENT -eq 3 ]]; then
     compadd -- list create edit delete
+  elif [[ "${words[2]}" == "time" && $CURRENT -eq 3 ]]; then
+    compadd -- add list edit remove summary leave holiday config
+  elif [[ "${words[2]}" == "time" && "${words[3]}" == "config" && $CURRENT -eq 4 ]]; then
+    compadd -- show set unset
+  elif [[ "${words[2]}" == "time" && ( "${words[3]}" == "leave" || "${words[3]}" == "holiday" ) && $CURRENT -eq 4 ]]; then
+    compadd -- add remove list
   else
     compadd -- @COMMANDS@
   fi
@@ -81,6 +93,9 @@ compdef _panda panda`
 
 const fishCompletion = `complete -c panda -f -n '__fish_seen_subcommand_from edit; and test (count (commandline -opc)) -eq 3' -a 'labels package assignees json'
 complete -c panda -f -n '__fish_seen_subcommand_from labels packages; and test (count (commandline -opc)) -eq 2' -a 'list create edit delete'
+complete -c panda -f -n '__fish_seen_subcommand_from time; and test (count (commandline -opc)) -eq 2' -a 'add list edit remove summary leave holiday config'
+complete -c panda -f -n '__fish_seen_subcommand_from time; and __fish_seen_subcommand_from config; and test (count (commandline -opc)) -eq 3' -a 'show set unset'
+complete -c panda -f -n '__fish_seen_subcommand_from time; and __fish_seen_subcommand_from leave holiday; and test (count (commandline -opc)) -eq 3' -a 'add remove list'
 complete -c panda -f -n 'not __fish_seen_subcommand_from @COMMANDS@' -a '@COMMANDS@'`
 
 func logout(cfg *config.Config, args []string, out io.Writer) error {

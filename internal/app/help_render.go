@@ -25,6 +25,11 @@ var mainCommandDetails = map[string][]string{
 	"browse": {
 		"Interactive and read-only; accepts the same task filters as list, except --json.",
 	},
+	"time": {
+		"Ranges: --date, --week, --month, or --from/--to. Filters: --project, --scope, --missing.",
+		"Defaults: project from panda time config (falling back to the active project), scope global, and 1h per entry.",
+		"Output: --json emits versioned documents for list, summary, add, edit, remove, leave, holiday, and config.",
+	},
 }
 
 func printHelp(out io.Writer) error {
@@ -130,6 +135,20 @@ func commandHelpKey(args []string) string {
 	case "files":
 		if len(args) > 1 && (args[1] == "upload" || args[1] == "download") {
 			return "files " + args[1]
+		}
+	case "time":
+		if len(args) > 1 {
+			switch args[1] {
+			case "add", "list", "edit", "remove", "delete", "rm", "summary", "leave", "holiday", "holidays", "config":
+				key := args[1]
+				switch key {
+				case "delete", "rm":
+					key = "remove"
+				case "holidays":
+					key = "holiday"
+				}
+				return "time " + key
+			}
 		}
 	case "edit":
 		if len(args) > 1 && args[1] == "release-notes" {

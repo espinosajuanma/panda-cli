@@ -489,6 +489,150 @@ panda files download 12345 1
 panda files download 12345 file-id --output ./screenshot.png --force
 ```
 
+
+## Time tracking
+
+`panda time` talks directly to Solutions `timeTracking` records. Unlike task
+commands, time entries are not stored in the workspace or staged for `panda
+push`. Use `panda login` before commands that read or write entries.
+
+Bare `panda time` lists today's entries. Entry durations accept `1h`, `1h30m`,
+`90m`, `1.5h`, or a plain number of hours. Entries with zero duration are
+to-dos and are never counted as logged time. Notes are required for new and
+edited entries.
+
+Default behaviors:
+
+- Project: `panda time config set project`, falling back to the active project
+  selected with `panda config set project`.
+- Scope: `global`; configure with `panda time config set scope`.
+- Maximum daily time: `8h`; configure with `panda time config set max-hours`.
+- Date: today.
+- Time spent: `1h`.
+
+### `panda time list [range] [filters] [--missing] [--todos] [--all-days] [--wide] [--json]`
+
+Lists entries for a day, week, month, or custom range. Weeks run Monday through
+Sunday. The default range is today.
+
+Range options, choose one:
+
+- `--date <YYYY-MM-DD|today|yesterday>`
+- `--week [this|last|YYYY-Www]`
+- `--month [this|last|YYYY-MM]`
+- `--from <date> --to <date>`
+
+Filters:
+
+- `--project <name|id>`: listing defaults to all projects.
+- `--scope <global|task|supportTicket>`: repeat or comma-separate values.
+- `--missing`: show only working days with missing time.
+- `--todos`: show only zero-duration to-do entries.
+- `--all-days`: include weekends, leave days, holidays, and future dates.
+- `--wide`: do not truncate notes.
+- `--json`: emit a versioned document with entries, day totals, and missing
+  time.
+
+Missing time is calculated only on Monday-Friday business days, excluding leave
+days, holidays, and future dates. The expected total is the configured maximum
+daily time. To-do entries do not reduce missing time.
+
+```sh
+panda time
+panda time list --week
+panda time list --month last --missing
+panda time list --from 2026-11-01 --to 2026-11-15 --project Alpha
+panda time list --month --json
+```
+
+### `panda time add [duration] [options]`
+
+Creates one entry or a scheduled series. Options include `--date`, `--project`,
+`--scope`, `--task`, `--ticket`, `--notes`/`-m`, `--todo`, `--repeat`,
+`--from`, `--to`, and `--json`.
+
+With `--scope task` or `--scope supportTicket`, select the target with
+`--task <id|number|label|title>` or `--ticket <id|number|label|title>`. On a
+terminal, Panda opens a selector when the target is omitted.
+
+Schedules support `daily`, `weekly`, and `biweekly` frequencies. They skip
+weekends, leave days, and holidays, require `--to`, and are capped at 50
+occurrences.
+
+```sh
+panda time add 2h --notes "Code review"
+panda time add --todo --scope task --task 42 --notes "Review tests"
+panda time add 1h --repeat daily --from 2026-11-16 --to 2026-11-20 --notes "Standup"
+```
+
+### `panda time edit <id|date#N> [options]`
+
+Edits an entry by record ID or by `date#N`, where `N` is the 1-based position in
+that day's entry list. Supported options include `--date`, `--time`, `--project`,
+`--scope`, `--task`, `--ticket`, `--notes`, `--todo`, and `--json`.
+
+Changing scope to `global` clears the task/ticket. Changing to `task` or
+`supportTicket` requires a target selector or an interactive selection.
+
+```sh
+panda time edit 2026-11-16#1 --time 45m
+panda time edit 69c7... --notes "Updated note"
+```
+
+### `panda time remove <id|date#N> [--yes] [--json]`
+
+Deletes an entry. The command prompts for confirmation on a terminal.
+Non-interactive use requires `--yes`.
+
+### `panda time summary [range] [--by day|week|month] [--json]`
+
+Summarizes expected, logged, missing, and overage time. The default range is
+today and the default grouping is day. Use `--month --by week` for a monthly
+report grouped by week.
+
+```sh
+panda time summary --month
+panda time summary --month --by week
+panda time summary --from 2026-01-01 --to 2026-12-31 --by month --json
+```
+
+### `panda time leave add|remove|list [dates...]`
+
+Marks or unmarks personal leave days. Leave days are stored in the user
+configuration and excluded from missing-time calculations and schedules.
+
+```sh
+panda time leave add 2026-11-20 2026-11-21
+panda time leave remove 2026-11-21
+panda time leave list
+```
+
+### `panda time holiday add|remove|list [dates...] [--name <name>]`
+
+Marks or unmarks holiday days. Holidays are treated like leave days and can
+carry an optional name.
+
+```sh
+panda time holiday add 2026-12-25 --name Christmas
+panda time holiday list
+```
+
+### `panda time config [show|set|unset]`
+
+Shows or updates time-tracking defaults.
+
+```sh
+panda time config
+panda time config set project Alpha
+panda time config set scope task
+panda time config set max-hours 6h
+panda time config unset project
+```
+
+Time reports use `schemaVersion: 1`. Durations are included both as raw
+milliseconds (`timeSpentMs`, `expectedMs`, `loggedMs`, `missingMs`,
+`overageMs`) and as human-readable strings.
+
 ## Notes and status
 
 ### `panda add-note <taskNumber|draft-N> [text] [--file <path>]`

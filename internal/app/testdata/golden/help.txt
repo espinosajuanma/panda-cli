@@ -60,6 +60,15 @@ COMMANDS
         Output: --json emits a versioned JSON document without paging or terminal
         formatting.
 
+    panda time [add|list|edit|remove|summary|leave|holiday|config]
+        Track time entries against projects, tasks, and support tickets.
+        Ranges: --date, --week, --month, or --from/--to. Filters: --project,
+        --scope, --missing.
+        Defaults: project from panda time config (falling back to the active
+        project), scope global, and 1h per entry.
+        Output: --json emits versioned documents for list, summary, add, edit,
+        remove, leave, holiday, and config.
+
     panda browse [list filters]
         Browse local tasks interactively without changing the workspace.
         Interactive and read-only; accepts the same task filters as list, except
