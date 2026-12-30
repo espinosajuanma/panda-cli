@@ -180,11 +180,11 @@ func TestListStopsWhenTotalIsSatisfiedEvenIfOffsetIsPresent(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests++
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"total":1,"offset":"last-record-id","items":[{"id":"project-1","name":"Stokes Wagner"}]}`))
+		_, _ = w.Write([]byte(`{"total":1,"offset":"last-record-id","items":[{"id":"project-1","name":"Example Project"}]}`))
 	}))
 	defer server.Close()
 
-	project, err := NewClient(server.URL, "token").FindProject(context.Background(), "Stokes Wagner")
+	project, err := NewClient(server.URL, "token").FindProject(context.Background(), "Example Project")
 	if err != nil {
 		t.Fatal(err)
 	}

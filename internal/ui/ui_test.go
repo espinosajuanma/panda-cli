@@ -41,7 +41,7 @@ func TestSplitCommandRejectsIncompleteSyntax(t *testing.T) {
 }
 
 func TestSelectorOptionLabelFallsBackToValue(t *testing.T) {
-	if got := selectorOptionLabel(selectorOption{value: "project-1", label: "Stokes Wagner"}); got != "Stokes Wagner" {
+	if got := selectorOptionLabel(selectorOption{value: "project-1", label: "Example Project"}); got != "Example Project" {
 		t.Fatalf("selectorOptionLabel() = %q, want label", got)
 	}
 	if got := selectorOptionLabel(selectorOption{value: "project-1", label: "  "}); got != "project-1" {
@@ -55,7 +55,7 @@ func TestFinishSelectorPrintsDisplayLabel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	finishSelector(file, 0, "Stokes Wagner")
+	finishSelector(file, 0, "Example Project")
 	if err := file.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func TestFinishSelectorPrintsDisplayLabel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(data), "Stokes Wagner") {
+	if !strings.Contains(string(data), "Example Project") {
 		t.Fatalf("selector confirmation = %q, want display label", data)
 	}
 }

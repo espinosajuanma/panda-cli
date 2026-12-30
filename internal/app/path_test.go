@@ -14,12 +14,12 @@ func TestPathPrintsActiveWorkspacePathWithoutCreatingIt(t *testing.T) {
 	setTestConfigHome(t)
 	if err := (&config.Config{
 		APIURL:  config.DefaultAPIURL,
-		Project: &config.Project{ID: "project-1", Name: "Stokes Wagner"},
+		Project: &config.Project{ID: "project-1", Name: "Example Project"},
 	}).Save(); err != nil {
 		t.Fatal(err)
 	}
 
-	expected, err := workspace.WorkspacePath("Stokes Wagner")
+	expected, err := workspace.WorkspacePath("Example Project")
 	if err != nil {
 		t.Fatal(err)
 	}
