@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/espinosajuanma/panda-cli/internal/config"
-	"github.com/espinosajuanma/panda-cli/internal/solutions"
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	"github.com/jmespinosa-slingr/panda-cli/internal/config"
+	"github.com/jmespinosa-slingr/panda-cli/internal/solutions"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 func TestEditNoteOpensOnlyCurrentUsersSyncedNote(t *testing.T) {

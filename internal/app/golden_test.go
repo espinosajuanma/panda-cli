@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 func assertGolden(t *testing.T, name string, got []byte) {

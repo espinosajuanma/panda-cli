@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/espinosajuanma/panda-cli/internal/task"
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	"github.com/jmespinosa-slingr/panda-cli/internal/task"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 type assignOptions struct {

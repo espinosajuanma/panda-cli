@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/espinosajuanma/panda-cli/internal/content"
-	"github.com/espinosajuanma/panda-cli/internal/report"
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	"github.com/jmespinosa-slingr/panda-cli/internal/content"
+	"github.com/jmespinosa-slingr/panda-cli/internal/report"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 type diffReport = report.DiffReport

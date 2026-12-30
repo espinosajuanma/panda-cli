@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/espinosajuanma/panda-cli/internal/jsonutil"
-	"github.com/espinosajuanma/panda-cli/internal/task"
+	"github.com/jmespinosa-slingr/panda-cli/internal/jsonutil"
+	"github.com/jmespinosa-slingr/panda-cli/internal/task"
 )
 
 func StateKey(dir string, metadata map[string]any) string {

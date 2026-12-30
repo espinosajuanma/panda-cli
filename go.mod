@@ -1,4 +1,4 @@
-module github.com/espinosajuanma/panda-cli
+module github.com/jmespinosa-slingr/panda-cli
 
 go 1.26.11
 

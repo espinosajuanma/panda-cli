@@ -11,8 +11,8 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/espinosajuanma/panda-cli/internal/report"
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	"github.com/jmespinosa-slingr/panda-cli/internal/report"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 func TestListGroupsByWorkflowStatusSortsByRankAndFilters(t *testing.T) {

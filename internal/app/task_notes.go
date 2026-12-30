@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/espinosajuanma/panda-cli/internal/solutions"
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	"github.com/jmespinosa-slingr/panda-cli/internal/solutions"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 func editNote(ws *workspace.Workspace, args []string, client *solutions.Client, out io.Writer) error {

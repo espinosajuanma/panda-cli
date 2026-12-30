@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/espinosajuanma/panda-cli/internal/fsutil"
+	"github.com/jmespinosa-slingr/panda-cli/internal/fsutil"
 )
 
 const DefaultAPIURL = "https://solutions.slingrs.io/prod/runtime/api"

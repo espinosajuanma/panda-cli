@@ -7,10 +7,10 @@ import (
 	"sort"
 	"strings"
 
-	difflib "github.com/espinosajuanma/panda-cli/internal/diff"
-	"github.com/espinosajuanma/panda-cli/internal/jsonutil"
-	"github.com/espinosajuanma/panda-cli/internal/task"
-	"github.com/espinosajuanma/panda-cli/internal/ui"
+	difflib "github.com/jmespinosa-slingr/panda-cli/internal/diff"
+	"github.com/jmespinosa-slingr/panda-cli/internal/jsonutil"
+	"github.com/jmespinosa-slingr/panda-cli/internal/task"
+	"github.com/jmespinosa-slingr/panda-cli/internal/ui"
 )
 
 type DiffReport struct {

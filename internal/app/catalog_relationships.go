@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 var assignableTeamRoles = []string{"teamLead", "developer", "qa"}

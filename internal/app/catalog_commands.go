@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/espinosajuanma/panda-cli/internal/config"
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	"github.com/jmespinosa-slingr/panda-cli/internal/config"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 func projectCatalogCommand(ws *workspace.Workspace, project *config.Project, kind catalogKind, args []string, in io.Reader, out io.Writer) error {

@@ -9,14 +9,14 @@ import (
 	"slices"
 	"strings"
 
-	catdomain "github.com/espinosajuanma/panda-cli/internal/catalog"
-	"github.com/espinosajuanma/panda-cli/internal/config"
-	"github.com/espinosajuanma/panda-cli/internal/content"
-	"github.com/espinosajuanma/panda-cli/internal/jsonutil"
-	"github.com/espinosajuanma/panda-cli/internal/solutions"
-	"github.com/espinosajuanma/panda-cli/internal/task"
-	"github.com/espinosajuanma/panda-cli/internal/ui"
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	catdomain "github.com/jmespinosa-slingr/panda-cli/internal/catalog"
+	"github.com/jmespinosa-slingr/panda-cli/internal/config"
+	"github.com/jmespinosa-slingr/panda-cli/internal/content"
+	"github.com/jmespinosa-slingr/panda-cli/internal/jsonutil"
+	"github.com/jmespinosa-slingr/panda-cli/internal/solutions"
+	"github.com/jmespinosa-slingr/panda-cli/internal/task"
+	"github.com/jmespinosa-slingr/panda-cli/internal/ui"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 func Pull(ctx context.Context, client *solutions.Client, ws *workspace.Workspace, project *config.Project, out io.Writer) error {

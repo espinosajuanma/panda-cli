@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/espinosajuanma/panda-cli/internal/jsonutil"
+	"github.com/jmespinosa-slingr/panda-cli/internal/jsonutil"
 )
 
 func MergeRecords(kind Kind, local, baseline, remote []map[string]any) ([]map[string]any, []map[string]any, []string) {

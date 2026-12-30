@@ -53,11 +53,11 @@ not publish binaries or create releases.
 
 ## Install from GitHub
 
-The module path is `github.com/espinosajuanma/panda-cli`. After a version tag has
+The module path is `github.com/jmespinosa-slingr/panda-cli`. After a version tag has
 been pushed, users can install the newest tagged version with:
 
 ```sh
-go install github.com/espinosajuanma/panda-cli/cmd/panda@latest
+go install github.com/jmespinosa-slingr/panda-cli/cmd/panda@latest
 ```
 
 The existing `v1.0.0` tag predates this module path. The first release tag made

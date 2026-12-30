@@ -7,10 +7,10 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/espinosajuanma/panda-cli/internal/config"
-	"github.com/espinosajuanma/panda-cli/internal/report"
-	"github.com/espinosajuanma/panda-cli/internal/timeentry"
-	"github.com/espinosajuanma/panda-cli/internal/ui"
+	"github.com/jmespinosa-slingr/panda-cli/internal/config"
+	"github.com/jmespinosa-slingr/panda-cli/internal/report"
+	"github.com/jmespinosa-slingr/panda-cli/internal/timeentry"
+	"github.com/jmespinosa-slingr/panda-cli/internal/ui"
 )
 
 type timeJSONEntry struct {

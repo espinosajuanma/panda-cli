@@ -6,7 +6,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/espinosajuanma/panda-cli/internal/timeentry"
+	"github.com/jmespinosa-slingr/panda-cli/internal/timeentry"
 )
 
 func testTimeRenderEntry(id, date, projectID, projectName string, duration time.Duration, notes string) timeentry.Entry {

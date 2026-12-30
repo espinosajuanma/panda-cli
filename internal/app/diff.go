@@ -5,9 +5,9 @@ import (
 	"io"
 	"strings"
 
-	"github.com/espinosajuanma/panda-cli/internal/report"
-	"github.com/espinosajuanma/panda-cli/internal/ui"
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	"github.com/jmespinosa-slingr/panda-cli/internal/report"
+	"github.com/jmespinosa-slingr/panda-cli/internal/ui"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 func diff(ws *workspace.Workspace, args []string, out io.Writer) error {

@@ -1,6 +1,6 @@
 # Panda CLI
 
-[![Go CI](https://github.com/espinosajuanma/panda-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/espinosajuanma/panda-cli/actions/workflows/ci.yml)
+[![Go CI](https://github.com/jmespinosa-slingr/panda-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/jmespinosa-slingr/panda-cli/actions/workflows/ci.yml)
 
 A local-first command-line client for syncing Solutions tasks into files you can
 edit with your preferred tools.
@@ -27,11 +27,11 @@ edit with your preferred tools.
 Install the latest tagged release with Go:
 
 ```sh
-go install github.com/espinosajuanma/panda-cli/cmd/panda@latest
+go install github.com/jmespinosa-slingr/panda-cli/cmd/panda@latest
 ```
 
 This requires a release tag made after the repository's Go module path was
-updated to `github.com/espinosajuanma/panda-cli`.
+updated to `github.com/jmespinosa-slingr/panda-cli`.
 
 Ensure Go's install directory is on your `PATH`: `GOBIN` when set, or usually
 `$(go env GOPATH)/bin` otherwise. Verify the installation with:

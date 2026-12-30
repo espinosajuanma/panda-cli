@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/espinosajuanma/panda-cli/internal/jsonutil"
+	"github.com/jmespinosa-slingr/panda-cli/internal/jsonutil"
 )
 
 func RelationshipDisplayName(value any) string {

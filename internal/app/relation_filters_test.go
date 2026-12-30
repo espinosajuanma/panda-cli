@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 func TestListFiltersByAssigneeAndReviewerWithORAndAND(t *testing.T) {

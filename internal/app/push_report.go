@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/espinosajuanma/panda-cli/internal/report"
+	"github.com/jmespinosa-slingr/panda-cli/internal/report"
 )
 
 type pushOptions struct {

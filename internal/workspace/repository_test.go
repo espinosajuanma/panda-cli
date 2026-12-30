@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/espinosajuanma/panda-cli/internal/catalog"
+	"github.com/jmespinosa-slingr/panda-cli/internal/catalog"
 )
 
 func TestCatalogRepositoryRoundTripsRecordsAndBaseline(t *testing.T) {

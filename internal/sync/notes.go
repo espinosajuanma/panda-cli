@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/espinosajuanma/panda-cli/internal/content"
-	"github.com/espinosajuanma/panda-cli/internal/jsonutil"
-	"github.com/espinosajuanma/panda-cli/internal/solutions"
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	"github.com/jmespinosa-slingr/panda-cli/internal/content"
+	"github.com/jmespinosa-slingr/panda-cli/internal/jsonutil"
+	"github.com/jmespinosa-slingr/panda-cli/internal/solutions"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 type RemoteNote struct {

@@ -1,6 +1,6 @@
 package app
 
-import "github.com/espinosajuanma/panda-cli/internal/report"
+import "github.com/jmespinosa-slingr/panda-cli/internal/report"
 
 func relationshipDisplayName(value any) string {
 	return report.RelationshipDisplayName(value)

@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/espinosajuanma/panda-cli/internal/task"
+	"github.com/jmespinosa-slingr/panda-cli/internal/task"
 )
 
 type ListJSONDocument struct {

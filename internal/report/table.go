@@ -9,7 +9,7 @@ import (
 	"text/tabwriter"
 	"unicode/utf8"
 
-	"github.com/espinosajuanma/panda-cli/internal/ui"
+	"github.com/jmespinosa-slingr/panda-cli/internal/ui"
 )
 
 type TableRow struct {

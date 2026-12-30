@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/espinosajuanma/panda-cli/internal/config"
-	"github.com/espinosajuanma/panda-cli/internal/solutions"
-	"github.com/espinosajuanma/panda-cli/internal/timeentry"
+	"github.com/jmespinosa-slingr/panda-cli/internal/config"
+	"github.com/jmespinosa-slingr/panda-cli/internal/solutions"
+	"github.com/jmespinosa-slingr/panda-cli/internal/timeentry"
 )
 
 type scriptedTimeUI struct {

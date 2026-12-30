@@ -1,6 +1,6 @@
 package task
 
-import "github.com/espinosajuanma/panda-cli/internal/jsonutil"
+import "github.com/jmespinosa-slingr/panda-cli/internal/jsonutil"
 
 type Task struct {
 	values map[string]any

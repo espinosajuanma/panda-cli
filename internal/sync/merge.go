@@ -4,9 +4,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/espinosajuanma/panda-cli/internal/content"
-	"github.com/espinosajuanma/panda-cli/internal/jsonutil"
-	"github.com/espinosajuanma/panda-cli/internal/task"
+	"github.com/jmespinosa-slingr/panda-cli/internal/content"
+	"github.com/jmespinosa-slingr/panda-cli/internal/jsonutil"
+	"github.com/jmespinosa-slingr/panda-cli/internal/task"
 )
 
 func MergeForPush(local, remote, baseline map[string]any, dir string) (map[string]any, bool, error) {

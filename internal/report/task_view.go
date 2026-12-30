@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/espinosajuanma/panda-cli/internal/ui"
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	"github.com/jmespinosa-slingr/panda-cli/internal/ui"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 type TaskViewRow struct {

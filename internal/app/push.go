@@ -4,10 +4,10 @@ import (
 	"context"
 	"io"
 
-	"github.com/espinosajuanma/panda-cli/internal/config"
-	"github.com/espinosajuanma/panda-cli/internal/solutions"
-	syncpkg "github.com/espinosajuanma/panda-cli/internal/sync"
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	"github.com/jmespinosa-slingr/panda-cli/internal/config"
+	"github.com/jmespinosa-slingr/panda-cli/internal/solutions"
+	syncpkg "github.com/jmespinosa-slingr/panda-cli/internal/sync"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 func push(ctx context.Context, client *solutions.Client, ws *workspace.Workspace, project *config.Project, out io.Writer) error {

@@ -1,7 +1,7 @@
 package app
 
 import (
-	syncpkg "github.com/espinosajuanma/panda-cli/internal/sync"
+	syncpkg "github.com/jmespinosa-slingr/panda-cli/internal/sync"
 )
 
 type remoteNote = syncpkg.RemoteNote

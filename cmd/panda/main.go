@@ -5,7 +5,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/espinosajuanma/panda-cli/internal/app"
+	"github.com/jmespinosa-slingr/panda-cli/internal/app"
 )
 
 func main() {

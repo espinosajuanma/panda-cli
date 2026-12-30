@@ -3,8 +3,8 @@ package catalog
 import (
 	"fmt"
 
-	"github.com/espinosajuanma/panda-cli/internal/content"
-	"github.com/espinosajuanma/panda-cli/internal/jsonutil"
+	"github.com/jmespinosa-slingr/panda-cli/internal/content"
+	"github.com/jmespinosa-slingr/panda-cli/internal/jsonutil"
 )
 
 func RecordID(record map[string]any) string {

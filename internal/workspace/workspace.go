@@ -11,9 +11,9 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/espinosajuanma/panda-cli/internal/config"
-	"github.com/espinosajuanma/panda-cli/internal/fsutil"
-	"github.com/espinosajuanma/panda-cli/internal/jsonutil"
+	"github.com/jmespinosa-slingr/panda-cli/internal/config"
+	"github.com/jmespinosa-slingr/panda-cli/internal/fsutil"
+	"github.com/jmespinosa-slingr/panda-cli/internal/jsonutil"
 )
 
 type Workspace struct {

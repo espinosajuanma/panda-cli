@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/espinosajuanma/panda-cli/internal/task"
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	"github.com/jmespinosa-slingr/panda-cli/internal/task"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 func editTaskStatusField(metadata map[string]any, in io.Reader, out io.Writer) error {

@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/espinosajuanma/panda-cli/internal/jsonutil"
+	"github.com/jmespinosa-slingr/panda-cli/internal/jsonutil"
 )
 
 func TestMergeForPushIncludesStatusEdit(t *testing.T) {

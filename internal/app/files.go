@@ -11,11 +11,11 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/espinosajuanma/panda-cli/internal/fsutil"
-	"github.com/espinosajuanma/panda-cli/internal/report"
-	"github.com/espinosajuanma/panda-cli/internal/solutions"
-	syncpkg "github.com/espinosajuanma/panda-cli/internal/sync"
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	"github.com/jmespinosa-slingr/panda-cli/internal/fsutil"
+	"github.com/jmespinosa-slingr/panda-cli/internal/report"
+	"github.com/jmespinosa-slingr/panda-cli/internal/solutions"
+	syncpkg "github.com/jmespinosa-slingr/panda-cli/internal/sync"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 type taskFileReference = syncpkg.FileReference

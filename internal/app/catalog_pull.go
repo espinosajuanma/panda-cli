@@ -4,10 +4,10 @@ import (
 	"context"
 	"io"
 
-	"github.com/espinosajuanma/panda-cli/internal/config"
-	"github.com/espinosajuanma/panda-cli/internal/solutions"
-	syncpkg "github.com/espinosajuanma/panda-cli/internal/sync"
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	"github.com/jmespinosa-slingr/panda-cli/internal/config"
+	"github.com/jmespinosa-slingr/panda-cli/internal/solutions"
+	syncpkg "github.com/jmespinosa-slingr/panda-cli/internal/sync"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 func projectCatalogDiff(ws *workspace.Workspace) ([]diffCatalogChange, int, int, error) {

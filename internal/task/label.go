@@ -3,7 +3,7 @@ package task
 import (
 	"fmt"
 
-	"github.com/espinosajuanma/panda-cli/internal/jsonutil"
+	"github.com/jmespinosa-slingr/panda-cli/internal/jsonutil"
 )
 
 func Label(values map[string]any) string {

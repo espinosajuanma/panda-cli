@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/espinosajuanma/panda-cli/internal/report"
-	syncpkg "github.com/espinosajuanma/panda-cli/internal/sync"
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	"github.com/jmespinosa-slingr/panda-cli/internal/report"
+	syncpkg "github.com/jmespinosa-slingr/panda-cli/internal/sync"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 const (

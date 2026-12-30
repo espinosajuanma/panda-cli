@@ -3,7 +3,7 @@ package app
 import (
 	"io"
 
-	doctordomain "github.com/espinosajuanma/panda-cli/internal/doctor"
+	doctordomain "github.com/jmespinosa-slingr/panda-cli/internal/doctor"
 )
 
 type doctorReport = doctordomain.Report

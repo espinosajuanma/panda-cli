@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/espinosajuanma/panda-cli/internal/config"
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	"github.com/jmespinosa-slingr/panda-cli/internal/config"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 func saveTestProject(t *testing.T) *config.Config {

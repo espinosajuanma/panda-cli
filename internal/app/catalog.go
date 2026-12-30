@@ -1,8 +1,8 @@
 package app
 
 import (
-	catdomain "github.com/espinosajuanma/panda-cli/internal/catalog"
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	catdomain "github.com/jmespinosa-slingr/panda-cli/internal/catalog"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 type catalogKind = catdomain.Kind

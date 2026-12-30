@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/espinosajuanma/panda-cli/internal/catalog"
-	"github.com/espinosajuanma/panda-cli/internal/jsonutil"
+	"github.com/jmespinosa-slingr/panda-cli/internal/catalog"
+	"github.com/jmespinosa-slingr/panda-cli/internal/jsonutil"
 )
 
 func (w *Workspace) ReadCatalog(kind catalog.Kind) ([]map[string]any, error) {

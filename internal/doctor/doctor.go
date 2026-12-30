@@ -12,11 +12,11 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	catdomain "github.com/espinosajuanma/panda-cli/internal/catalog"
-	"github.com/espinosajuanma/panda-cli/internal/config"
-	"github.com/espinosajuanma/panda-cli/internal/jsonutil"
-	"github.com/espinosajuanma/panda-cli/internal/task"
-	"github.com/espinosajuanma/panda-cli/internal/workspace"
+	catdomain "github.com/jmespinosa-slingr/panda-cli/internal/catalog"
+	"github.com/jmespinosa-slingr/panda-cli/internal/config"
+	"github.com/jmespinosa-slingr/panda-cli/internal/jsonutil"
+	"github.com/jmespinosa-slingr/panda-cli/internal/task"
+	"github.com/jmespinosa-slingr/panda-cli/internal/workspace"
 )
 
 type runOptions struct {

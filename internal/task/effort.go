@@ -3,7 +3,7 @@ package task
 import (
 	"strings"
 
-	"github.com/espinosajuanma/panda-cli/internal/jsonutil"
+	"github.com/jmespinosa-slingr/panda-cli/internal/jsonutil"
 )
 
 func EffortFromMap(values map[string]any) (Effort, bool) {

@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-const modulePath = "github.com/espinosajuanma/panda-cli"
+const modulePath = "github.com/jmespinosa-slingr/panda-cli"
 
 func moduleRoot(t *testing.T) string {
 	t.Helper()

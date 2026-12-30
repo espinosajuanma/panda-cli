@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"io"
 
-	"github.com/espinosajuanma/panda-cli/internal/ui"
+	"github.com/jmespinosa-slingr/panda-cli/internal/ui"
 )
 
 func Paged(out io.Writer, render func(io.Writer) error) error {

@@ -3,7 +3,7 @@ package app
 import (
 	"io"
 
-	"github.com/espinosajuanma/panda-cli/internal/report"
+	"github.com/jmespinosa-slingr/panda-cli/internal/report"
 )
 
 func writePagedOutput(out io.Writer, render func(io.Writer) error) error {

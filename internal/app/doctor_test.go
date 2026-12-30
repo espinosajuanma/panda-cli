@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/espinosajuanma/panda-cli/internal/config"
+	"github.com/jmespinosa-slingr/panda-cli/internal/config"
 )
 
 func TestDoctorRunsBeforeNormalConfigurationLoading(t *testing.T) {
